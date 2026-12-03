@@ -1,6 +1,6 @@
 import os
 import yaml
-from typing import List
+from typing import List, Dict, Any
 import logging
 import json
 
@@ -17,7 +17,7 @@ from refiner.utils.named_tensor import NamedTensor
 from refiner.utils.constants import CHANNELS, CHANNELS_GROUPS
 
 class Common(PointImageDataset):
-    def __init__(self, set: str, scene: str = "", **kwargs):
+    def __init__(self, set: str, scene: str = "", set_args: Dict[str, Any] = {}, **kwargs):
         self._scene = scene
         self.set = set
 

@@ -1,6 +1,6 @@
 from pathlib import Path
 from enum import IntEnum
-from typing import Optional, List, Tuple
+from typing import Optional, List, Tuple, Dict, Any
 from dataclasses import dataclass, field
 from omegaconf import MISSING
 
@@ -8,6 +8,7 @@ from refiner.camera.backends import IntrinsicsBackend
 
 class RenderType(IntEnum):
     GS = 0
+    GUT = 1 
 
 @dataclass
 class OptimCfg:
@@ -85,6 +86,7 @@ class PertCfg:
 class DataCfg:
     set: str = MISSING
     scene: str = MISSING
+    set_args: Optional[Dict[str, Any]] = field(default_factory=lambda: {})
 
     path: str = MISSING
     precomp_path: str = ""

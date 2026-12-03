@@ -49,13 +49,7 @@ def get_blueprint(
             ),
             rrb.Horizontal(
                 rrb.Tabs(
-                    contents=[                      
-                        rrb.Spatial2DView(
-                            name=f"dist_mask",
-                            origin=f"/iter/dist_mask",
-                            contents=["+ $origin/**"],
-                        )
-                    ] + 
+                    contents=
                     [
                         rrb.Spatial2DView(
                             origin=f"/iter/{c}", name=c, contents=["+ $origin/**"]
@@ -77,6 +71,13 @@ def get_blueprint(
                             contents=["+ $origin/**"],
                         )
                         for c in channels
+                    ]
+                    + [                      
+                        rrb.Spatial2DView(
+                            name=f"dist_mask",
+                            origin=f"/iter/dist_mask",
+                            contents=["+ $origin/**"],
+                        )
                     ]
                 ),
                 rrb.Tabs(

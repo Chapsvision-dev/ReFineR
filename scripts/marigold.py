@@ -1,4 +1,5 @@
 import os
+import subprocess
 from pathlib import Path
 import argparse
 import logging
@@ -93,14 +94,12 @@ if __name__ == "__main__":
         for scene in scenes:
             out_path = out_path_0 / scene
             img_path = out_path / "images"
-            cmd = [
+            subprocess.run([
                 "bash",
                 f"./scripts/marigold.sh",
                 img_path.absolute().as_posix(),
                 out_path.absolute().as_posix(),
-                str(weights_path.absolute().as_posix()),
+                weights_path.absolute().as_posix(),
                 model,
                 models_params[model],
-            ]
-
-            os.system(" ".join(cmd))
+            ])

@@ -1,4 +1,5 @@
 import os
+import subprocess
 import argparse
 from pathlib import Path
 
@@ -7,6 +8,7 @@ from omegaconf import OmegaConf
 import laspy
 
 from refiner.utils.config_types import DataCfg
+from refiner.data.mines import Mines
 from refiner.data.common import Common
 from refiner.utils.constants import CHANNELS_GROUPS
 
@@ -59,9 +61,14 @@ if __name__ == "__main__":
     )
 
     # Dataset init
-    if cfg.path == "":
-        cfg.path = os.getenv("REFINER_DATA_DIR")
-    dataset = Common(**cfg, device="cpu")
+    if set == "Mines":
+        if cfg.path == "":
+            cfg.path = os.getenv("MINES_DIR")
+        dataset = Mines(**cfg, device = "cpu")
+    else:
+        if cfg.path == "":
+            cfg.path = os.getenv("REFINER_DATA_DIR")
+        dataset = Common(**cfg, device="cpu")
         
     for scene in dataset.uscenes:
         out_path = Path(args.out_dir) / set / scene
@@ -81,8 +88,7 @@ if __name__ == "__main__":
         las_ply.write(tmp_las_path)
 
         # Convert to potree
-        cmd = [potree_converter_path, tmp_las_path, "-o", str(potree_path)]
-        os.system(" ".join(cmd))
+        subprocess.run([potree_converter_path, tmp_las_path, "-o", potree_path])
 
         # # Clean folder
         os.remove(tmp_las_path)

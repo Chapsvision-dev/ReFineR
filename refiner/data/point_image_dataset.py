@@ -664,7 +664,8 @@ class PointImageDataset(Dataset):
             img.tensor = img.tensor.to(self.device)
             pose_init = pose_init.to(self.device)
             intr_init = intr_init.to(self.device)
-            
+            dist = dist.to(self.device)
+
             meta = PointImageMeta(
                 size=size,
                 intr_init=intr_init,

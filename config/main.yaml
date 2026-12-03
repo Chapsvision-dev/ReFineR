@@ -1,8 +1,8 @@
 
 camera:
   extr_grad: True
-  intr_grad: False # WIP
-  dist_grad: False # WIP
+  intr_grad: True # WIP
+  dist_grad: True # WIP
   clip_plane: ${get_clip_plane:${data.pc_view_filter}}
   ndc_ranges: [-1, 1, 1, -1, 0, 1]
   viewport: [0, -1, -1, 0, 0, 1]
@@ -17,7 +17,7 @@ data:
   pc_dynamic_scale: True # Use our custom scale estimator
   pc_view_filter: [20, 0.1, 100] # Frustrum cullling [+fov (deg), near (m), far (m)]
   pc_normalize_intensity: True
-  pc_lod_filter: -1 # WIP
+  pc_lod_filter: 5e6 # WIP
 
   img_channels: ${unique:${extract_1:${loss}}}
   img_min_size: 1024 # Minimum width or height
@@ -28,7 +28,7 @@ data:
   seed: 92 # Random seed
 
   pert_init: # Random perturbation (for evaluation)
-    p: 10 # Pixel error (use p or r + t)
+    p: 0 # Pixel error (use p or r + t)
     r: 0 # rotation (rad)
     t: 0 # translation (m)
     f: 0 # focal (WIP)
@@ -40,10 +40,10 @@ matchAnything_init_gs: True # Use a Gaussian Splatting render as input to matchA
 gs: # Gaussian splatting parameters
   point_size: 0.5 
   opacity: 0.5
-  mip_size: 5 # Gaussian size filter based on its projected size in pixel (px)
+  mip_size: 2 # Gaussian size filter based on its projected size in pixel (px)
 
 renderer: 
-  render_type: GS
+  render_type: GUT
   render_channels: ${unique:${extract_0:${loss}}}
 
 logger:
@@ -54,16 +54,16 @@ logger:
 loss: # Tweak
   grad: # GOM loss
     channels:
-      # - comp: [r, g]
-      #   weight: 1
+      - comp: [r, g]
+        weight: 1
       # - comp: [g, g]
       #   weight: 1
-      - comp: [nx, g] # left: point cloud channel, right: image channel
-        weight: 1
-      - comp: [ny, g]
-        weight: 1
-      - comp: [nz, g]
-        weight: 1
+      # - comp: [nx, g] # left: point cloud channel, right: image channel
+      #   weight: 1
+      # - comp: [ny, g]
+      #   weight: 1
+      # - comp: [nz, g]
+      #   weight: 1
 
     weight: 1
 

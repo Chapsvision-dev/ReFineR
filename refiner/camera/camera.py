@@ -101,6 +101,9 @@ class Camera:
         """
         points = self.extrinsics.world_to_camera(points)
         depth = points[:, [2]]
+        points = points[:, :2] / depth
+        points = self.distortion.distort(points)
+        points = torch.concatenate([points * depth, depth], dim = 1)
         points = self.intrinsics.camera_to_image(points) # N x 3
         return torch.concatenate([points[:, :2], depth], dim = 1)
 
@@ -110,7 +113,9 @@ class Camera:
         """
         points = self.extrinsics.world_to_camera(points)
         depth = points[:, [2]]
-
+        points = points[:, :2] / depth
+        points = self.distortion.distort(points)
+        points = torch.concatenate([points * depth, depth], dim = 1)
         points = self.intrinsics.camera_to_ndc(points) # N x 3
         mask = self.intrinsics.ndc_filter(points)
         points, depth = points[mask], depth[mask]

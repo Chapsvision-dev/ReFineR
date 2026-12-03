@@ -20,8 +20,10 @@ from refiner.utils.functions import (
 from refiner.utils.config_types import FullCfg, MainCfg, RenderType
 from refiner.utils.savers import Saver, RerunSaver, FileSaver
 from refiner.data.common import Common
+from refiner.data.mines import Mines
 from refiner.data.point_image_dataset import PointImageMeta
 from refiner.layers.render_gs import RendererGS
+from refiner.layers.render_3dgut import Renderer3DGUT
 from refiner.layers.render_raster import RendererRaster
 from refiner.layers.gaussian_model import GaussianModel, Renderer
 from refiner.layers.loss import MultiLoss
@@ -54,6 +56,8 @@ def refine_init(
 ]:
     # ===== Renderer =====
     match cfg.renderer.render_type:
+        case RenderType.GUT:
+            renderer = Renderer3DGUT(OmegaConf.load("config/3dgut.yaml"), cfg.renderer.render_channels)
         case RenderType.GS:
             renderer = RendererGS(cfg.renderer.render_channels)
 
@@ -74,6 +78,7 @@ def refine_init(
             **OmegaConf.to_container(cfg.camera, resolve=True),
             view_matrix=meta.pose_init,
             intr_matrix=meta.intr_init,
+            dist=meta.dist,
             size=meta.size,
             rescale_factor=meta.rescale_factor,
         )
@@ -95,6 +100,7 @@ def refine_init(
             **OmegaConf.to_container(cfg.camera, resolve=True),
             view_matrix=meta.pose_target,
             intr_matrix=meta.intr_target,
+            dist = meta.dist,
             size=meta.size,
             rescale_factor=meta.rescale_factor,
         )
@@ -346,9 +352,14 @@ if __name__ == "__main__":
     update_logger_handlers(cfg.logger, Path(cfg.out_path) / cfg.data.set)
 
     # Dataset init
-    if cfg.data.path == "":
-        cfg.data.path = os.getenv("REFINER_DATA_DIR")
-    dataset = Common(**cfg.data, device=device)
+    if cfg.data.set == "Mines":
+        if cfg.data.path == "":
+            cfg.data.path = os.getenv("MINES_DIR")
+        dataset = Mines(**cfg.data, device = device)
+    else:
+        if cfg.data.path == "":
+            cfg.data.path = os.getenv("REFINER_DATA_DIR")
+        dataset = Common(**cfg.data, device=device)
 
     # Images selection
     images = []

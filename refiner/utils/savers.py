@@ -1,4 +1,5 @@
 import os
+import subprocess
 import glob
 from pathlib import Path
 import yaml
@@ -268,8 +269,16 @@ class FileSaver(Saver):
             print(os.getcwd())
             for c in self.channels + (["fused"] if os.path.exists(self.path / "imgs" / "fused") else []):
                 channel_path = self.path / "imgs" / c
-                cmd = ["ffmpeg", "-framerate", str(25), "-i", str(channel_path / "%04d.png"), "-c:v libx264", "-profile:v", "high", "-crf", str(20), "-pix_fmt", "yuv420p", str(channel_path / "output.mp4"), "-y"]
-                os.system(" ".join(cmd))
+                subprocess.run(["ffmpeg", 
+                "-framerate", str(25), 
+                "-i", channel_path / "%04d.png", 
+                "-c:v", "libx264",
+                "-profile:v", "high",
+                "-crf", str(20),
+                "-pix_fmt", "yuv420p",
+                channel_path / "output.mp4", 
+                "-y"])
+                
                 files = glob.glob("[0-9]*.png", root_dir = channel_path)
                 files.sort()
                 for f in files[1:-1]:
