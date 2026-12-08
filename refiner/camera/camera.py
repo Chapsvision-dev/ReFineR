@@ -25,7 +25,7 @@ class Camera:
         ndc_ranges: Tuple[int, int, int, int, int, int] = (-1, 1, 1, -1, 0, 1),
         viewport: Tuple[int, int, int, int, int, int] = (0, -1, -1, 0, 0, 1),
         intr_model: IntrinsicsBackend.MODEL = IntrinsicsBackend.MODEL.F,
-        dist_model: DistortionBackend.MODEL = DistortionBackend.MODEL.DIV
+        dist_model: DistortionBackend.MODEL = DistortionBackend.MODEL.DIVISION
     ):
 
         self.extrinsics = Extrinsics(

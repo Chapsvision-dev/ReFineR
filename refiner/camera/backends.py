@@ -177,7 +177,8 @@ class IntrinsicsBackend():
 
 class DistortionBackend():
     class MODEL(IntEnum):
-        DIV = 0
+        DIVISION = 0
+        THIN_PRISM_FISHEYE = 1
 
     def __init__(self,
                  params: torch.Tensor,
@@ -192,9 +193,11 @@ class DistortionBackend():
         self._prev_params = self.params.detach().clone()
 
     def distort(self, points: torch.Tensor):
-        if self._model == self.MODEL.DIV:
+        if self._model == self.MODEL.DIVISION:
             r2 = torch.linalg.norm(points, dim = 1, keepdims = True) ** 2
             return points * (2 / (1 + torch.sqrt(1 - 4 * self.params * r2 )))
+        else:
+            raise ValueError(f"Forward distortion not implemented for {self.model} distortion model")
         return points
 
     @property

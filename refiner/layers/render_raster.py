@@ -33,11 +33,13 @@ class RendererRaster(Renderer):
                     xyz.to("cpu"), 
                     features.to("cpu"), 
                     camera.extrinsics.view_matrix.to("cpu"), 
-                    camera.intrinsics.intrinsics_matrix.to("cpu"), 
+                    camera.intrinsics.intrinsics_matrix.to("cpu"),
+                    camera.distortion.params.to("cpu"),
+                    camera.distortion._model, 
                     camera.intrinsics.W, 
                     camera.intrinsics.H,
                     camera.intrinsics.near * camera.intrinsics.rescale_factor,
-                    camera.intrinsics.far * camera.intrinsics.rescale_factor, camera.distortion.params[0].detach().cpu().item())
+                    camera.intrinsics.far * camera.intrinsics.rescale_factor, )
 
         synth = torch.moveaxis(synth, -1, 0).to(device)
         depth = depth.unsqueeze(0).to(device)

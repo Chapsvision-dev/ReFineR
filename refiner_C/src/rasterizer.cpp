@@ -1,5 +1,4 @@
 #include <tuple>
-
 #include <ATen/Operators.h>
 #include <torch/all.h>
 #include <torch/library.h>
@@ -7,13 +6,36 @@
 using namespace torch::indexing;
 
 namespace refiner_C {
+    void distort_division(torch::Tensor points, torch::Tensor param){
+        // param: k
+        // p' = 2 / (1 + sqrt(1 - 4 * k * r2)) 
+        torch::Tensor r2 = points.index({0}) * points.index({0}) + points.index({1}) * points.index({1});
+        r2 = 2 / (1 + torch::sqrt(1 - 4 * param.index({0}) * r2));
+        points.index_put_({Slice(0, 2)},  points.index({Slice(0, 2)}) * r2);
+    }
+
+    void distort_thin_prism_fisheye(torch::Tensor points, torch::Tensor params){
+        // params: k1, k2, p1, p2, k3, k4, s1, s2
+        // x' = x * (1 + k1 * r2 + k2 * r4 + k3 * r6 + k4 * r8) + 2 * p1 * xy + p2 * (r2 + 2 * x2) + s1 * r2
+        // y' = y * (1 + k1 * r2 + k2 * r4 + k3 * r6 + k4 * r8) + 2 * p2 * xy + p1 * (r2 + 2 * y2) + s2 * r2
+        torch::Tensor r2 = points.index({0}) * points.index({0}) + points.index({1}) * points.index({1});
+        torch::Tensor r4 = r2 * r2;
+        torch::Tensor factor = 1 + params.index({0}) * r2 + params.index({1}) * r4 + params.index({4}) * r2 * r4 + params.index({5}) * r4 * r4;
+        torch::Tensor x = points.index({0}).clone();
+        torch::Tensor y = points.index({1});
+        torch::Tensor xy = x * y;
+        points.index_put_({0}, factor * x + 2 * params.index({2}) * xy + params.index({3}) * (r2 + 2 * x * x) + params.index({6}) * r2);
+        points.index_put_({1}, factor * y + 2 * params.index({3}) * xy + params.index({2}) * (r2 + 2 * y * y) + params.index({7}) * r2);
+    }
+
     std::tuple<torch::Tensor, torch::Tensor, torch::Tensor> rasterize(
         const torch::Tensor& xyz,
         const torch::Tensor& chans,
         const torch::Tensor& extr,
         const torch::Tensor& intr,
-        int64_t W, int64_t H, double near, double far,
-        const double dist = 0.
+        const torch::Tensor& dist,
+        int64_t dist_model,
+        int64_t W, int64_t H, double near, double far
     ){  
         TORCH_INTERNAL_ASSERT(xyz.device().type() == at::DeviceType::CPU);
         TORCH_INTERNAL_ASSERT(extr.device().type() == at::DeviceType::CPU);
@@ -28,7 +50,7 @@ namespace refiner_C {
 
         // Project
         torch::Tensor points = torch::transpose(xyz, 0, 1);
-        if (dist == 0.){
+        if (dist_model == -1){
             torch::Tensor persp = torch::matmul(intr, extr.index({Slice(0, 3), Slice()}));
             points = torch::matmul(
                 persp.index({Slice(0, 3), Slice(0, 3)}), points
@@ -44,10 +66,12 @@ namespace refiner_C {
             points = points + extr.index({Slice(0, 3), Slice(3, 4)});
             points.index_put_({Slice(0, 2)}, points.index({Slice(0, 2)}) / points.index({Slice(2, 3)}));
 
-            torch::Tensor dists = points.index({0}) * points.index({0}) + points.index({1}) * points.index({1});
-
-            dists = 2 / (1 + torch::sqrt(1 - 4 * dist * dists));
-            points.index_put_({Slice(0, 2)}, points.index({Slice(0, 2)}) * dists);
+            if (dist_model == 0){
+                distort_division(points.index({Slice(0, 2)}), dist);
+            }
+            else if (dist_model == 1){
+                distort_thin_prism_fisheye(points.index({Slice(0, 2)}), dist);
+            }
             points.index_put_({Slice(0, 2)},
                 torch::matmul(
                         intr.index({Slice(0, 2), Slice(0, 2)}), points.index({Slice(0, 2)})
